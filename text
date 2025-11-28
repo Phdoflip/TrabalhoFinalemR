@@ -1,0 +1,164 @@
+# Instalar e carregar pacotes necessários
+if(!require(ggplot2)) install.packages("ggplot2")
+if(!require(ggthemes)) install.packages("ggthemes")
+if(!require(scales)) install.packages("scales")
+if(!require(extrafont)) install.packages("extrafont")
+if(!require(viridis)) install.packages("viridis")
+if(!require(ggpubr)) install.packages("ggpubr")
+
+library(ggplot2)
+library(ggthemes)
+library(scales)
+library(extrafont)
+library(viridis)
+library(ggpubr)
+
+# Dados das proporções de candidatos pretos ou pardos (108 observações)
+proporcoes <- c(
+  # 2014 - Câmara dos Deputados (27 estados)
+  56.3, 71.4, 65.4, 69.5, 64.5, 75.0, 48.9, 58.7, 55.9, 56.6, 40.5, 34.6, 46.8, 37.3, 66.1, 71.8, 43.5, 39.4, 46.5, 27.3, 15.6, 10.8, 12.3, 33.8, 52.4, 40.2, 50.8,
+  # 2014 - Assembleias Legislativas (27 estados)
+  67.4, 79.4, 70.2, 70.9, 73.1, 74.1, 56.4, 64.1, 63.9, 58.6, 45.2, 49.4, 52.4, 63.7, 66.6, 75.6, 46.9, 55.0, 49.3, 27.1, 13.7, 12.4, 12.4, 37.2, 54.3, 50.7, 58.4,
+  # 2018 - Câmara dos Deputados (27 estados)
+  55.8, 66.2, 65.1, 63.5, 68.1, 66.4, 42.9, 57.8, 65.2, 52.1, 39.0, 49.6, 58.0, 52.5, 53.3, 64.7, 41.6, 38.7, 46.0, 26.1, 15.1, 11.0, 8.8, 34.6, 46.0, 42.0, 40.3,
+  # 2018 - Assembleias Legislativas (27 estados)
+  59.9, 82.5, 70.2, 60.8, 69.5, 64.5, 62.2, 58.8, 61.6, 49.7, 31.3, 45.9, 57.4, 65.9, 60.2, 72.9, 41.2, 46.1, 43.6, 25.1, 18.5, 8.3, 8.5, 41.1, 50.3, 43.9, 49.7
+)
+
+# Dados auxiliares para correlação
+total_candidaturas <- c(119, 84, 153, 154, 141, 120, 88, 213, 143, 265, 121, 159, 361, 83, 124, 503, 927, 170, 1154, 1686, 450, 251, 422, 130, 147, 229, 191, 466, 471, 657, 485, 692, 495, 234, 535, 219, 597, 330, 429, 681, 336, 335, 643, 1382, 614, 2465, 2174, 767, 469, 853, 355, 350, 907, 981, 95, 65, 83, 85, 216, 116, 56, 275, 112, 217, 100, 117, 176, 122, 90, 388, 697, 191, 1081, 1485, 344, 145, 328, 130, 113, 176, 134, 449, 531, 638, 424, 780, 383, 283, 588, 258, 638, 275, 427, 551, 308, 186, 672, 1199, 571, 2038, 2127, 847, 492, 721, 435, 336, 847, 1027)
+
+total_pretos_pardos <- c(67, 60, 100, 107, 91, 90, 43, 125, 80, 150, 49, 55, 169, 31, 82, 361, 403, 67, 537, 461, 70, 27, 52, 44, 77, 92, 97, 314, 374, 461, 344, 506, 367, 132, 343, 140, 350, 149, 212, 357, 214, 223, 486, 648, 338, 1216, 589, 105, 58, 106, 132, 190, 460, 573, 53, 43, 54, 54, 147, 77, 24, 159, 73, 113, 39, 58, 102, 64, 48, 251, 290, 74, 497, 388, 52, 16, 29, 45, 52, 74, 54, 269, 438, 448, 258, 542, 247, 176, 346, 159, 317, 86, 196, 316, 203, 112, 490, 494, 263, 889, 533, 157, 41, 61, 179, 169, 372, 510)
+
+# =============================================
+# CÁLCULOS ESTATÍSTICOS
+# =============================================
+
+# Estatísticas Descritivas Básicas
+media_corrigida <- mean(proporcoes)
+mediana_corrigida <- median(proporcoes)
+desvio_padrao_corrigido <- sd(proporcoes)
+minimo_corrigido <- min(proporcoes)
+maximo_corrigido <- max(proporcoes)
+variancia_corrigida <- var(proporcoes)
+amplitude_corrigida <- maximo_corrigido - minimo_corrigido
+n <- length(proporcoes)
+
+# Intervalo de Confiança 95%
+erro_padrao <- desvio_padrao_corrigido / sqrt(n)
+t_critical <- qt(0.975, df = n - 1)
+ic_inferior <- media_corrigida - t_critical * erro_padrao
+ic_superior <- media_corrigida + t_critical * erro_padrao
+
+# Teste de Hipótese (2014 vs 2018)
+proporcoes_2014 <- proporcoes[1:54]
+proporcoes_2018 <- proporcoes[55:108]
+teste_t_corrigido <- t.test(proporcoes_2018, proporcoes_2014, var.equal = TRUE)
+
+# Correlação
+correlacao <- cor(total_candidaturas, total_pretos_pardos)
+
+
+cat("=== ANÁLISE ESTATÍSTICA - CANDIDATURAS PRETAS OU PARDAS ===\n\n")
+
+cat("ESTATÍSTICAS DESCRITIVAS:\n")
+cat("Média:", round(media_corrigida, 1), "%\n")
+cat("Mediana:", round(mediana_corrigida, 1), "%\n")
+cat("Desvio Padrão:", round(desvio_padrao_corrigido, 1), "%\n")
+cat("Variância:", round(variancia_corrigida, 1), "\n")
+cat("Mínimo:", minimo_corrigido, "%\n")
+cat("Máximo:", maximo_corrigido, "%\n")
+cat("Amplitude:", round(amplitude_corrigida, 1), "%\n")
+cat("Número de observações (n):", n, "\n\n")
+
+cat("INTERVALO DE CONFIANÇA 95%:\n")
+cat("IC95%: [", round(ic_inferior, 1), "%; ", round(ic_superior, 1), "%]\n\n")
+
+cat("TESTE DE HIPÓTESE (2018 vs 2014):\n")
+cat("Média 2014:", round(mean(proporcoes_2014), 1), "%\n")
+cat("Média 2018:", round(mean(proporcoes_2018), 1), "%\n")
+cat("Diferença:", round(mean(proporcoes_2018) - mean(proporcoes_2014), 1), "%\n")
+cat("Estatística t:", round(teste_t_corrigido$statistic, 3), "\n")
+cat("p-valor:", round(teste_t_corrigido$p.value, 3), "\n")
+cat("Graus de liberdade:", teste_t_corrigido$parameter, "\n")
+cat("Significativo (p < 0.05):", teste_t_corrigido$p.value < 0.05, "\n\n")
+
+cat("CORRELAÇÃO:\n")
+cat("Coeficiente de Pearson (Total Candidaturas × Total Pretos/Pardos):", round(correlacao, 3), "\n")
+
+df <- data.frame(Proporcao = proporcoes)
+
+p <- ggplot(df, aes(x = Proporcao)) +
+  geom_histogram(aes(fill = after_stat(count), y = after_stat(density)), 
+                 binwidth = 5, color = "white", alpha = 0.9, size = 0.3) +
+  
+  geom_density(alpha = 0.6, fill = "#FF6B6B", color = "#C44D58", size = 1) +
+  
+  geom_vline(xintercept = media_corrigida, color = "#2E86AB", 
+             linetype = "solid", size = 1.5, alpha = 0.8) +
+  geom_vline(xintercept = mediana_corrigida, color = "#A23B72", 
+             linetype = "dashed", size = 1.5, alpha = 0.8) +
+  
+  geom_label(aes(x = media_corrigida, y = 0.015, 
+                label = paste("Média:", round(media_corrigida, 1), "%")),
+            color = "#2E86AB", fill = "white", size = 3.5,
+            fontface = "bold", hjust = -0.1) +
+  
+  geom_label(aes(x = mediana_corrigida, y = 0.012, 
+                label = paste("Mediana:", round(mediana_corrigida, 1), "%")),
+            color = "#A23B72", fill = "white", size = 3.5,
+            fontface = "bold", hjust = 1.1) +
+  
+  scale_fill_viridis_c(option = "plasma", name = "Frequência") +
+  
+  scale_x_continuous(breaks = seq(0, 100, 10),
+                     labels = function(x) paste0(x, "%"),
+                     limits = c(0, 100)) +
+  
+  scale_y_continuous(labels = percent_format(accuracy = 1)) +
+  
+  labs(title = "DISTRIBUIÇÃO DA PROPORÇÃO DE CANDIDATOS PRETOS OU PARDOS",
+       subtitle = "Análise das eleições legislativas brasileiras (2014-2018)\nBase: 108 observações por estado, ano e cargo",
+       x = "Proporção de Candidatos Pretos ou Pardos",
+       y = "Densidade de Frequência",
+       caption = "Fonte: TSE - Tribunal Superior Eleitoral | Elaboração própria") +
+  
+  theme_fivethirtyeight() +
+  theme(
+    text = element_text(family = "Segoe UI"),
+    plot.title = element_text(face = "bold", size = 16, hjust = 0.5, 
+                             margin = margin(b = 10)),
+    plot.subtitle = element_text(size = 12, hjust = 0.5, color = "gray40",
+                                margin = margin(b = 20)),
+    plot.caption = element_text(size = 9, color = "gray50", hjust = 1,
+                               margin = margin(t = 15)),
+    axis.title = element_text(face = "bold", size = 11),
+    axis.text = element_text(size = 10),
+    legend.position = "right",
+    legend.title = element_text(face = "bold", size = 10),
+    legend.text = element_text(size = 9),
+    panel.grid.major = element_line(color = "gray90", linewidth = 0.3),
+    panel.grid.minor = element_blank(),
+    plot.background = element_rect(fill = "white", color = NA),
+    panel.background = element_rect(fill = "white", color = NA)
+  ) +
+  
+  annotate("text", x = 15, y = 0.025, 
+           label = paste("N =", length(proporcoes), 
+                        "\nMédia =", round(media_corrigida, 1), "%",
+                        "\nMediana =", round(mediana_corrigida, 1), "%",
+                        "\nDP =", round(sd(proporcoes), 1), "%",
+                        "\nAmplitude =", round(amplitude_corrigida, 1), "%"),
+           size = 3.5, color = "gray30", hjust = 0, fontface = "bold",
+           family = "Segoe UI")
+
+
+print(p)
+
+
+ggsave("analise_completa_candidaturas.png", 
+       plot = p, width = 12, height = 8, dpi = 300, bg = "white")
+
+cat("\n=== ARQUIVO SALVO ===\n")
+cat("O histograma foi salvo como: 'analise_completa_candidaturas.png'\n")
+cat("Local: ", getwd(), "\n")
